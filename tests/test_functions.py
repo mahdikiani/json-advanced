@@ -1,5 +1,4 @@
 import pytest
-
 from json_advanced.json_encoder import dumps
 
 

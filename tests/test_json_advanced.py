@@ -4,7 +4,6 @@ from pathlib import Path
 from uuid import UUID
 
 import pytest
-
 from json_advanced.json_encoder import dumps, loads
 
 
@@ -14,7 +13,7 @@ def test_basic_types():
     assert deserialized == 2
 
 
-def test_basic_types(sample_data):
+def test_basic_types2(sample_data):
     json_string = dumps(sample_data)
     deserialized = loads(json_string)
     assert deserialized == sample_data

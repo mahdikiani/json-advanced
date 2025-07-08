@@ -2,7 +2,6 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 import pytest
-
 from json_advanced.json_encoder import dumps, loads
 
 
