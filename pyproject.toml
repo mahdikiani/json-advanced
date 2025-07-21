@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"  # If not defined, then legacy behavior 
 
 [project]
 name = "json-advanced" 
-version = "0.12.9"
+version = "0.12.10"
 description = "This Python package provides an extended JSON encoder class, `JSONSerializer`, that enables encoding of complex Python data types such as `datetime.datetime`, `datetime.date`, `datetime.time`, `bytes` and `uuid`. It also supports objects that have a `to_json` method, allowing for customizable JSON encoding."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -47,7 +47,7 @@ test = ["coverage"]
 
 
 [tool.setuptools]
-package-data = {"singleton" = ["*.dat"]}
+package-data = {"json_advanced" = ["*.dat", "py.typed"]}
 
 [tool.ruff]
 line-length = 79
@@ -67,8 +67,3 @@ python_version = "3.13"
 ignore_missing_imports = true
 check_untyped_defs = false
 disallow_untyped_defs = false
-
-[dependency-groups]
-dev = [
-    "mypy>=1.17.0",
-]
