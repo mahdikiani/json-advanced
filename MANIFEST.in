@@ -1,2 +1,1 @@
 recursive-include src *.dat
-include src/json_advanced/py.typed
