@@ -108,7 +108,7 @@ class JSONSerializer(json.JSONEncoder):
             return f"data:application/octet-stream;base64,{base64_str}"
         return None
 
-    def _serialize_image(self, obj: Image.Image) -> str | None:
+    def _serialize_image(self, obj: object) -> str | None:
         if Image and isinstance(obj, Image.Image):
             buffered = BytesIO()
             template = getattr(obj, "format", "PNG") or "PNG"
@@ -143,12 +143,12 @@ class JSONSerializer(json.JSONEncoder):
             return obj.to_json()
         return None
 
-    def _serialize_pydantic(self, obj: BaseModel) -> str | None:
+    def _serialize_pydantic(self, obj: object) -> str | None:
         if BaseModel and isinstance(obj, BaseModel):
             return obj.model_dump()
         return None
 
-    def _serialize_bson(self, obj: ObjectId | Decimal128) -> str | None:
+    def _serialize_bson(self, obj: object) -> str | None:
         if ObjectId and isinstance(obj, ObjectId):
             return str(obj)
         if Decimal128 and isinstance(obj, Decimal128):
@@ -165,12 +165,12 @@ class JSONSerializer(json.JSONEncoder):
             return str(obj)
         return None
 
-    def _serialize_pandas(self, obj: pd.Series) -> str | None:
+    def _serialize_pandas(self, obj: object) -> str | None:
         if pd and isinstance(obj, pd.Series):
             return obj.to_dict()
         return None
 
-    def _serialize_numpy(self, obj: np.ndarray) -> str | None:
+    def _serialize_numpy(self, obj: object) -> str | None:
         if np and isinstance(obj, np.ndarray):
             return obj.tolist()
         return None
