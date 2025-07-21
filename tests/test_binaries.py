@@ -1,7 +1,7 @@
-from json_advanced.json_encoder import dumps, loads
+from src.json_advanced.json_encoder import dumps, loads
 
 
-def test_binary_serialization(binary_data):
+def test_binary_serialization(binary_data: dict) -> None:
     json_string = dumps(binary_data)
     deserialized = loads(json_string)
 

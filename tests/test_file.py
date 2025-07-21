@@ -3,10 +3,10 @@ from datetime import datetime
 from io import BytesIO, StringIO
 from uuid import uuid4
 
-from json_advanced.json_encoder import dump, dumps, load
+from src.json_advanced.json_encoder import dump, dumps, load
 
 
-def test_dump_load_file():
+def test_dump_load_file() -> None:
     # Test data
     data = {
         "string": "hello",
@@ -28,7 +28,7 @@ def test_dump_load_file():
     assert loaded_data["uuid"] == data["uuid"]
 
 
-def test_dump_load_binary_file():
+def test_dump_load_binary_file() -> None:
     data = {
         "string": "hello",
         "bytes": bytes([1, 2, 3]),
@@ -47,7 +47,7 @@ def test_dump_load_binary_file():
     assert loaded_data["bytes"] == data["bytes"]
 
 
-def test_dump_load_nested_data():
+def test_dump_load_nested_data() -> None:
     data = {
         "nested": {
             "string": "hello",

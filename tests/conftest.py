@@ -4,11 +4,10 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from PIL import Image
 
 
 @pytest.fixture
-def sample_data():
+def sample_data() -> dict:
     return {
         "str": "string",
         "int": 1,
@@ -19,7 +18,7 @@ def sample_data():
 
 
 @pytest.fixture
-def binary_data():
+def binary_data() -> dict:
     return {
         "binary": bytes([1, 2, 3]),
         "bytesio": BytesIO(b"test data"),
@@ -27,14 +26,19 @@ def binary_data():
 
 
 @pytest.fixture
-def image_data():
-    return {
-        "image": Image.new("RGB", (100, 100), color="red"),
-    }
+def image_data() -> dict:
+    try:
+        from PIL import Image  # type: ignore
+
+        return {
+            "image": Image.new("RGB", (100, 100), color="red"),
+        }
+    except ImportError:
+        return {}
 
 
 @pytest.fixture
-def datetime_data():
+def datetime_data() -> dict:
     return {
         "datetime": datetime.now(),
         "date": date.today(),
@@ -43,14 +47,14 @@ def datetime_data():
 
 
 @pytest.fixture
-def uuid_data():
+def uuid_data() -> dict:
     return {
         "uuid": uuid4(),
     }
 
 
 @pytest.fixture
-def path_data():
+def path_data() -> dict:
     return {
         "path": Path("/tmp/test"),
     }

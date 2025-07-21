@@ -1,9 +1,10 @@
 import pytest
-from json_advanced.json_encoder import dumps
+
+from src.json_advanced.json_encoder import dumps
 
 
-def test_function_serialization():
-    def test_func():
+def test_function_serialization() -> None:
+    def test_func() -> None:
         pass
 
     data = {"func": test_func}
@@ -17,8 +18,8 @@ def test_function_serialization():
 
 
 @pytest.mark.asyncio
-async def test_coroutine_serialization():
-    async def test_coro():
+async def test_coroutine_serialization() -> None:
+    async def test_coro() -> None:
         pass
 
     coro = test_coro()
@@ -28,7 +29,8 @@ async def test_coroutine_serialization():
             UserWarning, match="Attempting to serialize function/coroutine.*"
         ):
             with pytest.raises(
-                ValueError, match="Attempting to serialize function/coroutine.*"
+                ValueError,
+                match="Attempting to serialize function/coroutine.*",
             ):
                 dumps(data)
     finally:

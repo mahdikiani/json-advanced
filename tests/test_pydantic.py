@@ -2,13 +2,14 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 import pytest
-from json_advanced.json_encoder import dumps, loads
+
+from src.json_advanced.json_encoder import dumps, loads
 
 
 @pytest.mark.skipif(
     not pytest.importorskip("pydantic"), reason="pydantic not installed"
 )
-def test_pydantic_serialization():
+def test_pydantic_serialization() -> None:
     from pydantic import BaseModel, Field
 
     class Item(BaseModel):
