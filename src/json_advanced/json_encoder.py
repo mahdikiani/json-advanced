@@ -284,21 +284,21 @@ def json_deserializer(dct: dict) -> dict:
     return dct
 
 
-def dumps(*args: list, **kwargs: dict) -> str:
+def dumps(*args: object, **kwargs: object) -> str:
     kwargs.setdefault("cls", JSONSerializer)
     return json.dumps(*args, **kwargs)
 
 
-def dump(*args: list, **kwargs: dict) -> None:
+def dump(*args: object, **kwargs: object) -> None:
     kwargs.setdefault("cls", JSONSerializer)
     return json.dump(*args, **kwargs)
 
 
-def loads(*args: list, **kwargs: dict) -> dict:
+def loads(*args: object, **kwargs: object) -> dict:
     kwargs.setdefault("object_hook", json_deserializer)
     return json.loads(*args, **kwargs)
 
 
-def load(*args: list, **kwargs: dict) -> dict:
+def load(*args: object, **kwargs: object) -> dict:
     kwargs.setdefault("object_hook", json_deserializer)
     return json.load(*args, **kwargs)
