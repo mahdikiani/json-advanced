@@ -1,7 +1,10 @@
+"""JSON encoder."""
+
 import asyncio
 import base64
 import datetime
 import json
+import os
 import re
 import uuid
 from decimal import Decimal
@@ -35,9 +38,30 @@ try:
 except ImportError:
     Image = None
 
+DESERIALIZE_UUID_ENV = "JSON_ADVANCED_DESERIALIZE_UUID"
+_TRUTHY_ENV_VALUES = frozenset({"1", "true", "yes", "on"})
+
+
+def _parse_bool_env(name: str, default: bool) -> bool:
+    """Parse a boolean environment variable."""
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return str(value).lower() in _TRUTHY_ENV_VALUES
+
+
+def deserialize_uuid_enabled(explicit: bool | None = None) -> bool:
+    """Return whether UUID strings should be parsed back to UUID objects."""
+    if explicit is not None:
+        return explicit
+    return _parse_bool_env(DESERIALIZE_UUID_ENV, True)
+
 
 class JSONSerializer(json.JSONEncoder):
+    """JSON serializer."""
+
     def default(self, obj: object) -> str | None:
+        """Serialize an object to a JSON string."""
         serializers = [
             self._serialize_simple,
             self._serialize_bytes,
@@ -74,6 +98,7 @@ class JSONSerializer(json.JSONEncoder):
         return super().default(obj)
 
     def _serialize_simple(self, obj: object) -> str | None:
+        """Serialize a simple object."""
         if isinstance(
             obj,
             (
@@ -97,18 +122,21 @@ class JSONSerializer(json.JSONEncoder):
     def _serialize_bytes(
         self, obj: bytes | bytearray | memoryview
     ) -> str | None:
+        """Serialize a bytes object."""
         if isinstance(obj, (bytes, bytearray, memoryview)):
             base64_str = base64.b64encode(bytes(obj)).decode("utf-8")
             return f"data:application/octet-stream;base64,{base64_str}"
         return None
 
     def _serialize_bytesio(self, obj: BytesIO) -> str | None:
+        """Serialize a BytesIO object."""
         if isinstance(obj, BytesIO):
             base64_str = base64.b64encode(obj.getvalue()).decode("utf-8")
             return f"data:application/octet-stream;base64,{base64_str}"
         return None
 
     def _serialize_image(self, obj: object) -> str | None:
+        """Serialize an image object."""
         if Image and isinstance(obj, Image.Image):
             buffered = BytesIO()
             template = getattr(obj, "format", "PNG") or "PNG"
@@ -120,6 +148,7 @@ class JSONSerializer(json.JSONEncoder):
     def _serialize_datetime(
         self, obj: datetime.datetime | datetime.date | datetime.time
     ) -> str | None:
+        """Serialize a datetime object."""
         if isinstance(obj, datetime.datetime):
             return obj.isoformat()
         if isinstance(obj, datetime.date):
@@ -129,26 +158,31 @@ class JSONSerializer(json.JSONEncoder):
         return None
 
     def _serialize_uuid(self, obj: uuid.UUID) -> str | None:
+        """Serialize a UUID object."""
         if isinstance(obj, uuid.UUID):
             return str(obj)
         return None
 
     def _serialize_path(self, obj: Path) -> str | None:
+        """Serialize a Path object."""
         if isinstance(obj, Path):
             return str(obj)
         return None
 
     def _serialize_to_json(self, obj: object) -> str | None:
+        """Serialize an object to a JSON string."""
         if hasattr(obj, "to_json"):
             return obj.to_json()
         return None
 
     def _serialize_pydantic(self, obj: object) -> str | None:
+        """Serialize a Pydantic object."""
         if BaseModel and isinstance(obj, BaseModel):
             return obj.model_dump()
         return None
 
     def _serialize_bson(self, obj: object) -> str | None:
+        """Serialize a BSON object."""
         if ObjectId and isinstance(obj, ObjectId):
             return str(obj)
         if Decimal128 and isinstance(obj, Decimal128):
@@ -156,27 +190,32 @@ class JSONSerializer(json.JSONEncoder):
         return None
 
     def _serialize_exception(self, obj: Exception) -> str | None:
+        """Serialize an exception object."""
         if isinstance(obj, Exception):
             return repr(obj)
         return None
 
     def _serialize_decimal(self, obj: Decimal) -> str | None:
+        """Serialize a decimal."""
         if isinstance(obj, Decimal):
             return str(obj)
         return None
 
     def _serialize_pandas(self, obj: object) -> str | None:
+        """Serialize a pandas series."""
         if pd and isinstance(obj, pd.Series):
             return obj.to_dict()
         return None
 
     def _serialize_numpy(self, obj: object) -> str | None:
+        """Serialize a numpy array."""
         if np and isinstance(obj, np.ndarray):
             return obj.tolist()
         return None
 
 
 def _try_parse_json_string(value: str | object) -> object:
+    """Try to parse a JSON string."""
     if not isinstance(value, str):
         return value
     if value.startswith("{") and value.endswith("}"):
@@ -188,6 +227,7 @@ def _try_parse_json_string(value: str | object) -> object:
 
 
 def _try_parse_data_url(value: str | object) -> object:
+    """Try to parse a data URL string."""
     if not isinstance(value, str):
         return value
     if value.startswith("data:"):
@@ -204,6 +244,7 @@ def _try_parse_data_url(value: str | object) -> object:
 
 
 def _try_parse_uuid(value: str | object) -> object:
+    """Try to parse a UUID string."""
     if not isinstance(value, str):
         return value
     if re.match(
@@ -219,6 +260,7 @@ def _try_parse_uuid(value: str | object) -> object:
 
 
 def _try_parse_datetime(value: str | object) -> object:
+    """Try to parse a datetime string."""
     if not isinstance(value, str):
         return value
     datetime_patterns = [
@@ -262,43 +304,72 @@ def _try_parse_datetime(value: str | object) -> object:
     return value
 
 
-def json_deserializer(dct: dict) -> dict:
-    for key, value in dct.items():
-        if isinstance(value, str):
-            # Try to parse JSON strings that might be from pandas Series
-            value = _try_parse_json_string(value)
-            # Data URL decoding
-            # (handles bytes, bytearray, memoryview, BytesIO, and Images)
-            value = _try_parse_data_url(value)
-            # Non-serializable function references (skip conversion)
-            if isinstance(value, str) and value.startswith(
-                "<non-serializable-function:"
-            ):
+def make_json_deserializer(*, deserialize_uuid: bool | None = None) -> object:
+    """Create a JSON object hook with configurable UUID deserialization."""
+
+    def json_deserializer(dct: dict) -> dict:
+        """Deserialize JSON data."""
+        parse_uuid = deserialize_uuid_enabled(deserialize_uuid)
+        for key, value in dct.items():
+            if isinstance(value, str):
+                # Try to parse JSON strings that might be from pandas Series
+                value = _try_parse_json_string(value)
+                # Data URL decoding
+                # (handles bytes, bytearray, memoryview, BytesIO, and Images)
+                value = _try_parse_data_url(value)
+                # Non-serializable function references (skip conversion)
+                if isinstance(value, str) and value.startswith(
+                    "<non-serializable-function:"
+                ):
+                    dct[key] = value
+                    continue
+                # UUID conversion
+                if parse_uuid:
+                    value = _try_parse_uuid(value)
+                # Datetime patterns
+                value = _try_parse_datetime(value)
                 dct[key] = value
-                continue
-            # UUID conversion
-            value = _try_parse_uuid(value)
-            # Datetime patterns
-            value = _try_parse_datetime(value)
-            dct[key] = value
-    return dct
+        return dct
+
+    return json_deserializer
+
+
+json_deserializer = make_json_deserializer()
 
 
 def dumps(*args: object, **kwargs: object) -> str:
+    """Dump JSON data to a string."""
     kwargs.setdefault("cls", JSONSerializer)
     return json.dumps(*args, **kwargs)
 
 
 def dump(*args: object, **kwargs: object) -> None:
+    """Dump JSON data to a file."""
     kwargs.setdefault("cls", JSONSerializer)
     return json.dump(*args, **kwargs)
 
 
-def loads(*args: object, **kwargs: object) -> dict:
-    kwargs.setdefault("object_hook", json_deserializer)
+def loads(
+    *args: object,
+    deserialize_uuid: bool | None = None,
+    **kwargs: object,
+) -> dict:
+    """Load JSON data from a string."""
+    kwargs.setdefault(
+        "object_hook",
+        make_json_deserializer(deserialize_uuid=deserialize_uuid),
+    )
     return json.loads(*args, **kwargs)
 
 
-def load(*args: object, **kwargs: object) -> dict:
-    kwargs.setdefault("object_hook", json_deserializer)
+def load(
+    *args: object,
+    deserialize_uuid: bool | None = None,
+    **kwargs: object,
+) -> dict:
+    """Load JSON data from a file."""
+    kwargs.setdefault(
+        "object_hook",
+        make_json_deserializer(deserialize_uuid=deserialize_uuid),
+    )
     return json.load(*args, **kwargs)

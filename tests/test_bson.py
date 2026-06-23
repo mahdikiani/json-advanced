@@ -1,12 +1,14 @@
+"""Test BSON types serialization."""
 import pytest
 
-from src.json_advanced.json_encoder import dumps, loads
+from json_advanced.json_encoder import dumps, loads
 
 
 @pytest.mark.skipif(
     not pytest.importorskip("bson"), reason="bson not installed"
 )
 def test_bson_types_serialization() -> None:
+    """Test BSON types serialization."""
     from bson import ObjectId
     from bson.decimal128 import Decimal128
 

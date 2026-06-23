@@ -1,3 +1,21 @@
-from .json_encoder import JSONSerializer, dumps, json_deserializer, loads
+"""JSON advanced."""
 
-__all__ = ["JSONSerializer", "dumps", "json_deserializer", "loads"]
+from .json_encoder import (
+    DESERIALIZE_UUID_ENV,
+    JSONSerializer,
+    deserialize_uuid_enabled,
+    dumps,
+    json_deserializer,
+    loads,
+    make_json_deserializer,
+)
+
+__all__ = [
+    "DESERIALIZE_UUID_ENV",
+    "JSONSerializer",
+    "deserialize_uuid_enabled",
+    "dumps",
+    "json_deserializer",
+    "loads",
+    "make_json_deserializer",
+]

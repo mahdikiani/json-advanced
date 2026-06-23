@@ -1,12 +1,15 @@
+"""Test numpy serialization."""
+
 import pytest
 
-from src.json_advanced.json_encoder import dumps, loads
+from json_advanced.json_encoder import dumps, loads
 
 
 @pytest.mark.skipif(
     not pytest.importorskip("numpy"), reason="numpy not installed"
 )
 def test_numpy_serialization() -> None:
+    """Test numpy serialization."""
     import numpy as np
 
     data = {"array": np.array([1, 2, 3])}
@@ -20,6 +23,7 @@ def test_numpy_serialization() -> None:
     not pytest.importorskip("pandas"), reason="pandas not installed"
 )
 def test_pandas_serialization() -> None:
+    """Test pandas serialization."""
     import pandas as pd
 
     data = {"series": pd.Series([1, 2, 3], index=["a", "b", "c"])}
@@ -36,6 +40,7 @@ def test_pandas_serialization() -> None:
     not pytest.importorskip("pandas"), reason="pandas not installed"
 )
 def test_pandas_series_serialization() -> None:
+    """Test pandas series serialization."""
     import pandas as pd
 
     series = pd.Series([1, 2, 3], index=["a", "b", "c"])

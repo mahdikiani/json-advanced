@@ -1,12 +1,14 @@
+"""Test file serialization."""
 import base64
 from datetime import datetime
 from io import BytesIO, StringIO
 from uuid import uuid4
 
-from src.json_advanced.json_encoder import dump, dumps, load
+from json_advanced.json_encoder import dump, dumps, load
 
 
 def test_dump_load_file() -> None:
+    """Test dump load file."""
     # Test data
     data = {
         "string": "hello",
@@ -29,6 +31,7 @@ def test_dump_load_file() -> None:
 
 
 def test_dump_load_binary_file() -> None:
+    """Test dump load binary file."""
     data = {
         "string": "hello",
         "bytes": bytes([1, 2, 3]),
@@ -48,6 +51,7 @@ def test_dump_load_binary_file() -> None:
 
 
 def test_dump_load_nested_data() -> None:
+    """Test dump load nested data."""
     data = {
         "nested": {
             "string": "hello",

@@ -1,10 +1,13 @@
+"""Test image serialization."""
+
 import pytest
 
-from src.json_advanced.json_encoder import dumps, loads
+from json_advanced.json_encoder import dumps, loads
 
 
 @pytest.mark.skipif(not pytest.importorskip("PIL"), reason="PIL not installed")
 def test_image_serialization(image_data: dict) -> None:
+    """Test image serialization."""
     from PIL import Image
 
     json_string = dumps(image_data)

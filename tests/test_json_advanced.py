@@ -1,3 +1,5 @@
+"""Test JSON advanced serialization."""
+
 from datetime import date, datetime, time
 from decimal import Decimal
 from pathlib import Path
@@ -5,22 +7,25 @@ from uuid import UUID
 
 import pytest
 
-from src.json_advanced.json_encoder import dumps, loads
+from json_advanced.json_encoder import DESERIALIZE_UUID_ENV, dumps, loads
 
 
 def test_basic_types() -> None:
+    """Test basic types serialization."""
     json_string = dumps(2)
     deserialized = loads(json_string)
     assert deserialized == 2
 
 
 def test_basic_types2(sample_data: dict) -> None:
+    """Test basic types serialization."""
     json_string = dumps(sample_data)
     deserialized = loads(json_string)
     assert deserialized == sample_data
 
 
 def test_datetime_serialization(datetime_data: dict) -> None:
+    """Test datetime serialization."""
     json_string = dumps(datetime_data)
     deserialized = loads(json_string)
 
@@ -36,6 +41,7 @@ def test_datetime_serialization(datetime_data: dict) -> None:
 
 
 def test_uuid_serialization(uuid_data: dict) -> None:
+    """Test UUID serialization."""
     json_string = dumps(uuid_data)
     deserialized = loads(json_string)
 
@@ -43,7 +49,43 @@ def test_uuid_serialization(uuid_data: dict) -> None:
     assert deserialized["uuid"] == uuid_data["uuid"]
 
 
+def test_uuid_serialization_keep_as_string(uuid_data: dict) -> None:
+    """Test UUID deserialization can be disabled per call."""
+    json_string = dumps(uuid_data)
+    deserialized = loads(json_string, deserialize_uuid=False)
+
+    assert isinstance(deserialized["uuid"], str)
+    assert deserialized["uuid"] == str(uuid_data["uuid"])
+
+
+def test_uuid_serialization_keep_as_string_via_env(
+    uuid_data: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test UUID deserialization can be disabled via environment."""
+    monkeypatch.setenv(DESERIALIZE_UUID_ENV, "false")
+    json_string = dumps(uuid_data)
+    deserialized = loads(json_string)
+
+    assert isinstance(deserialized["uuid"], str)
+    assert deserialized["uuid"] == str(uuid_data["uuid"])
+
+
+def test_uuid_serialization_kwarg_overrides_env(
+    uuid_data: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test per-call UUID setting overrides the environment default."""
+    monkeypatch.setenv(DESERIALIZE_UUID_ENV, "false")
+    json_string = dumps(uuid_data)
+    deserialized = loads(json_string, deserialize_uuid=True)
+
+    assert isinstance(deserialized["uuid"], UUID)
+    assert deserialized["uuid"] == uuid_data["uuid"]
+
+
 def test_path_serialization(path_data: dict) -> None:
+    """Test path serialization."""
     json_string = dumps(path_data)
     deserialized = loads(json_string)
 
@@ -52,6 +94,7 @@ def test_path_serialization(path_data: dict) -> None:
 
 
 def test_decimal_serialization() -> None:
+    """Test decimal serialization."""
     data = {"decimal": Decimal("123.45")}
     json_string = dumps(data)
     deserialized = loads(json_string)
@@ -59,17 +102,18 @@ def test_decimal_serialization() -> None:
 
 
 def test_exception_serialization() -> None:
-    try:
-        raise ValueError("test error")
-    except ValueError as e:
-        data = {"error": e}
-        json_string = dumps(data)
-        deserialized = loads(json_string)
-        assert "ValueError" in deserialized["error"]
-        assert "test error" in deserialized["error"]
+    """Test exception serialization."""
+    error = ValueError("test error")
+    data = {"error": error}
+    json_string = dumps(data)
+    deserialized = loads(json_string)
+    assert "ValueError" in deserialized["error"]
+    assert "test error" in deserialized["error"]
 
 
 def test_custom_json_serializable() -> None:
+    """Test custom JSON serializable object serialization."""
+
     class CustomObject:
         def to_json(self) -> dict:
             return {"custom": "data"}
@@ -81,6 +125,7 @@ def test_custom_json_serializable() -> None:
 
 
 def test_basic_python_types() -> None:
+    """Test basic Python types serialization."""
     # Test each type separately to avoid circular reference issues
 
     # Simple types
@@ -110,42 +155,56 @@ def test_basic_python_types() -> None:
 
 
 def test_callable_serialization() -> None:
+    """Test callable serialization."""
+
     def test_func() -> None:
         pass
 
-    with pytest.warns(
-        UserWarning, match="Attempting to serialize function/coroutine.*"
+    with (
+        pytest.warns(
+            UserWarning, match="Attempting to serialize function/coroutine.*"
+        ),
+        pytest.raises(
+            ValueError,
+            match="Attempting to serialize function/coroutine.*",  # noqa: RUF043
+        ),
     ):
-        with pytest.raises(
-            ValueError, match="Attempting to serialize function/coroutine.*"
-        ):
-            dumps({"func": test_func})
+        dumps({"func": test_func})
 
 
 @pytest.mark.asyncio
 async def test_coroutine_serialization() -> None:
+    """Test coroutine serialization."""
+
     async def test_coro() -> None:
         pass
 
     coro = test_coro()
     try:
-        with pytest.warns(
-            UserWarning, match="Attempting to serialize function/coroutine.*"
-        ):
-            with pytest.raises(
-                ValueError,
+        with (
+            pytest.warns(
+                UserWarning,
                 match="Attempting to serialize function/coroutine.*",
-            ):
-                dumps({"coro": coro})
+            ),
+            pytest.raises(
+                ValueError,
+                match="Attempting to serialize function/coroutine.*",  # noqa: RUF043
+            ),
+        ):
+            dumps({"coro": coro})
     finally:
         await coro  # Clean up the coroutine
 
 
 def test_lambda_serialization() -> None:
-    with pytest.warns(
-        UserWarning, match="Attempting to serialize function/coroutine.*"
+    """Test lambda serialization."""
+    with (
+        pytest.warns(
+            UserWarning, match="Attempting to serialize function/coroutine.*"
+        ),
+        pytest.raises(
+            ValueError,
+            match="Attempting to serialize function/coroutine.*",  # noqa: RUF043
+        ),
     ):
-        with pytest.raises(
-            ValueError, match="Attempting to serialize function/coroutine.*"
-        ):
-            dumps({"lambda": lambda x: x})
+        dumps({"lambda": lambda x: x})

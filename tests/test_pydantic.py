@@ -1,15 +1,18 @@
+"""Test pydantic serialization."""
+
 from datetime import datetime
 from uuid import UUID, uuid4
 
 import pytest
 
-from src.json_advanced.json_encoder import dumps, loads
+from json_advanced.json_encoder import dumps, loads
 
 
 @pytest.mark.skipif(
     not pytest.importorskip("pydantic"), reason="pydantic not installed"
 )
 def test_pydantic_serialization() -> None:
+    """Test pydantic serialization."""
     from pydantic import BaseModel, Field
 
     class Item(BaseModel):
