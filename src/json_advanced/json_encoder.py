@@ -214,13 +214,15 @@ class JSONSerializer(json.JSONEncoder):
         return None
 
 
-def _try_parse_json_string(value: str | object) -> object:
+def _try_parse_json_string(
+    value: str | object, *, deserialize_uuid: bool
+) -> object:
     """Try to parse a JSON string."""
     if not isinstance(value, str):
         return value
     if value.startswith("{") and value.endswith("}"):
         try:
-            return loads(value)
+            return loads(value, deserialize_uuid=deserialize_uuid)
         except json.JSONDecodeError:
             pass
     return value
@@ -313,7 +315,9 @@ def make_json_deserializer(*, deserialize_uuid: bool | None = None) -> object:
         for key, value in dct.items():
             if isinstance(value, str):
                 # Try to parse JSON strings that might be from pandas Series
-                value = _try_parse_json_string(value)
+                value = _try_parse_json_string(
+                    value, deserialize_uuid=parse_uuid
+                )
                 # Data URL decoding
                 # (handles bytes, bytearray, memoryview, BytesIO, and Images)
                 value = _try_parse_data_url(value)
